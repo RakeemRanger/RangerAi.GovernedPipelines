@@ -17,3 +17,4 @@ stages:
         - job: 'RunCredScan'
           steps:
             - script: echo ${{ parameters.test }}
+              displayName: 'Run RAI Governed Cred Scan'
