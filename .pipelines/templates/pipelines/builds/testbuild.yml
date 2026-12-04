@@ -7,7 +7,7 @@ resources:
   repositories:
     - repository: templates
       type: git
-      ref: refs/heads${{ parameters.branchName }}
+      ref: refs/heads/${{ parameters.branchName }}
       name: RakeemRanger/RangerAi.GovernedPipelines
 
 extends:
