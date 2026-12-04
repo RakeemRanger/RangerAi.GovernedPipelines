@@ -6,12 +6,13 @@ parameters:
 resources:
   repositories:
     - repository: templates
-      type: git
+      type: github
+      endpoint: github.com_RakeemRanger
       ref: refs/heads/${{ parameters.branchName }}
       name: RakeemRanger/RangerAi.GovernedPipelines
 
 extends:
-  template: GovernedBuild-UnOfficial-extends.yml@templates
+  template: /.pipelines/templates/pipelines/builds/GovernedBuild-UnOfficial-extends.yml@templates
   parameters:
     test: 'Rakeem'
 
