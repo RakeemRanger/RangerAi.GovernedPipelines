@@ -1,0 +1,11 @@
+parameters:
+  - name: location
+    type: string
+    default: eastus
+
+stages:
+  - template: /v1/rai-arm-governed-release-whatif.yml
+    parameters:
+      releaseType: Unofficial
+      armArtifactName: drop_arm-template
+      location: ${{ parameters.location }}

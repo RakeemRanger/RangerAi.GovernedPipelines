@@ -1,0 +1,49 @@
+# RAI ARM Governed Build - Unofficial
+parameters:
+  - name: buildStages
+    type: stageList
+    default: []
+
+variables:
+  vmImage: 'windows-latest'
+
+stages:
+  - ${{ each stage in parameters.buildStages }}:
+    - ${{ stage }}
+
+  - stage: PostBuild
+    displayName: 'RAI ARM Unofficial - SBOM and policy checks'
+    isSkippable: false
+    jobs:
+      - job: SecureBuildArtifacts
+        displayName: 'Generate SBOM and run policy checks'
+        pool:
+          vmImage: ${{ variables.vmImage }}
+        steps:
+          - task: DownloadPipelineArtifact@2
+            displayName: 'Download current run artifacts'
+            inputs:
+              buildType: 'current'
+              targetPath: '$(Build.ArtifactStagingDirectory)'
+
+          - task: sbom-tool@1
+            displayName: 'Generate SPDX SBOM'
+            inputs:
+              command: 'generate'
+              buildArtifactPath: '$(Build.ArtifactStagingDirectory)'
+              buildSourcePath: '$(Build.SourcesDirectory)'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish SBOM manifest'
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/_manifest'
+              artifact: 'drop_sbom-manifest'
+              publishLocation: 'pipeline'
+
+          - task: MicrosoftSecurityDevOps@1
+            displayName: 'Enforce security and policy checks'
+            inputs:
+              policy: 'azuredevops'
+              categories: 'artifacts,IaC'
+              break: true
+              artifactName: 'drop_code-analysis-logs'

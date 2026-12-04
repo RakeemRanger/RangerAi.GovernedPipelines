@@ -1,0 +1,42 @@
+parameters:
+  - name: buildStages
+    type: stageList
+    default:
+      - stage: BuildArmFixture
+        displayName: 'Build test ARM artifact'
+        jobs:
+          - job: CreateArmFixture
+            displayName: 'Create a minimal ARM template fixture'
+            pool:
+              vmImage: windows-latest
+            steps:
+              - task: PowerShell@2
+                displayName: 'Write ARM template fixture'
+                inputs:
+                  targetType: inline
+                  pwsh: true
+                  script: |
+                    $outputDirectory = Join-Path "$(Build.ArtifactStagingDirectory)" "drop_arm-template"
+                    New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
+
+                    $template = @{
+                      '$schema' = 'https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#'
+                      contentVersion = '1.0.0.0'
+                      resources = @()
+                    }
+
+                    $template | ConvertTo-Json -Depth 10 | Set-Content `
+                      -Path (Join-Path $outputDirectory 'main.json') `
+                      -Encoding utf8
+
+              - task: PublishPipelineArtifact@1
+                displayName: 'Publish test ARM artifact'
+                inputs:
+                  targetPath: '$(Build.ArtifactStagingDirectory)/drop_arm-template'
+                  artifact: 'drop_arm-template'
+                  publishLocation: pipeline
+
+extends:
+  template: /v1/rai-arm-governed-build-unofficial.yml
+  parameters:
+    buildStages: ${{ parameters.buildStages }}
