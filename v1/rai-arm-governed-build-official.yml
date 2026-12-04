@@ -1,0 +1,111 @@
+# RAI ARM Governed Build - Official
+parameters:
+  - name: buildStages
+    type: stageList
+    default: []
+
+variables:
+  vmImage: 'windows-latest'
+
+stages:
+  - stage: PreBuild
+    displayName: 'RAI ARM Official - Pre-build security checks'
+    isSkippable: false
+    jobs:
+      - job: SecretScan
+        displayName: 'Scan source for secrets'
+        pool:
+          vmImage: ${{ variables.vmImage }}
+        steps:
+          - task: Gitleaks@3
+            displayName: 'Gitleaks secret scan'
+            inputs:
+              scanlocation: '$(Build.SourcesDirectory)'
+              scanmode: 'all'
+              configtype: 'default'
+
+  - ${{ each stage in parameters.buildStages }}:
+    - ${{ stage }}
+
+  - stage: PostBuild
+    displayName: 'RAI ARM Official - Sign, inventory, and policy checks'
+    isSkippable: false
+    jobs:
+      - job: SecureBuildArtifacts
+        displayName: 'Sign artifacts and run security checks'
+        pool:
+          vmImage: ${{ variables.vmImage }}
+        steps:
+          - task: DownloadPipelineArtifact@2
+            displayName: 'Download current run artifacts'
+            inputs:
+              buildType: 'current'
+              targetPath: '$(Build.ArtifactStagingDirectory)'
+
+          - task: AzureCLI@2
+            displayName: 'Prepare Artifact Signing identity'
+            inputs:
+              azureSubscription: 'rai-ccf-arm-dev'
+              scriptType: 'pscore'
+              scriptLocation: 'inlineScript'
+              inlineScript: |
+                Write-Host "##vso[task.setvariable variable=ARM_CLIENT_ID;issecret=true]$env:servicePrincipalId"
+                Write-Host "##vso[task.setvariable variable=ARM_ID_TOKEN;issecret=true]$env:idToken"
+                Write-Host "##vso[task.setvariable variable=ARM_TENANT_ID;issecret=true]$env:tenantId"
+              addSpnToEnvironment: true
+
+          - task: PowerShell@2
+            displayName: 'Authenticate Azure CLI for Artifact Signing'
+            inputs:
+              targetType: 'inline'
+              pwsh: true
+              script: |
+                az login --service-principal `
+                  --username "$(ARM_CLIENT_ID)" `
+                  --tenant "$(ARM_TENANT_ID)" `
+                  --allow-no-subscriptions `
+                  --federated-token "$(ARM_ID_TOKEN)" `
+                  --output none
+
+          - task: ArtifactSigning@1
+            displayName: 'Sign build artifacts'
+            inputs:
+              Endpoint: 'https://eus.codesigning.azure.net/'
+              ArtifactSigningAccountName: 'rai-ccf-artifact-sign'
+              CertificateProfileName: 'rai-ccf-arti-sign'
+              FilesFolder: '$(Build.ArtifactStagingDirectory)'
+              FilesFolderRecurse: true
+              FileDigest: 'SHA256'
+              TimestampRfc3161: 'http://timestamp.acs.microsoft.com'
+              TimestampDigest: 'SHA256'
+              ExcludeEnvironmentCredential: true
+              ExcludeWorkloadIdentityCredential: true
+              ExcludeManagedIdentityCredential: true
+              ExcludeSharedTokenCacheCredential: true
+              ExcludeVisualStudioCodeCredential: true
+              ExcludeVisualStudioCredential: true
+              ExcludeAzureCliCredential: false
+              ExcludeAzurePowershellCredential: true
+              ExcludeAzureDeveloperCliCredential: true
+              ExcludeInteractiveBrowserCredential: true
+
+          - task: sbom-tool@1
+            displayName: 'Generate SPDX SBOM for signed artifacts'
+            inputs:
+              command: 'generate'
+              buildArtifactPath: '$(Build.ArtifactStagingDirectory)'
+              buildSourcePath: '$(Build.SourcesDirectory)'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish SBOM manifest'
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/_manifest'
+              artifact: 'sbom-manifest'
+              publishLocation: 'pipeline'
+
+          - task: MicrosoftSecurityDevOps@1
+            displayName: 'Enforce security and policy checks'
+            inputs:
+              policy: 'azuredevops'
+              categories: 'artifacts,IaC'
+              break: true
