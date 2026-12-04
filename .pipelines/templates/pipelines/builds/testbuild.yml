@@ -1,7 +1,7 @@
 parameters:
   - name: branchName
     type: string
-    default: main
+    default: init/dev
 
 resources:
   repositories:

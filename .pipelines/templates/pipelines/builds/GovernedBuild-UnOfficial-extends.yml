@@ -12,7 +12,4 @@ stages:
     jobs:
       - job: 'GovernedJobs'
         steps:
-          - task: PowerShell@2
-            inputs:
-              filePath: inlineScript
-              script: Write-Host 'Hello RAI Governed Pipelines'
+          - script: echo 'RAI Governed Piipelines'
