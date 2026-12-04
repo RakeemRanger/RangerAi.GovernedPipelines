@@ -14,4 +14,6 @@ stages:
   - stage: 'GovernedBuilds'
     jobs: 
       - ${{ if eq(parameters.credScanEnabled, true)}}:
-        script: echo ${{ parameters.test }}
+        - job: 'RunCredScan'
+          steps:
+            - script: echo ${{ parameters.test }}
