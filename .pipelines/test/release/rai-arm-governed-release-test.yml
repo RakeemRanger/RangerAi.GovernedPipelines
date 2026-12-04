@@ -5,10 +5,10 @@ resources:
   pipelines:
     - pipeline: build
       source: '\RangerAi.GovernedPipelines\test\build\rai-arm-governed-build-test'
-      branch: init/dev
+      branch: main
       trigger: none
 
 stages:
-  - template: /v1/rai-arm-governed-release-unofficial.yml
+  - template: /v2/rai-arm-governed-release-unofficial.yml
     parameters:
       location: eastus
