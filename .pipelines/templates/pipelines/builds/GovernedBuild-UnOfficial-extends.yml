@@ -1,0 +1,17 @@
+# RangerAi Governed Pipeline Builds UnOfficial
+
+parameters:
+  - name: test
+    type: string
+    default: 'hello secure Governed pipeline'
+    
+
+stages:
+  - stage: 'TestStage'
+    displayName: 'RAI Governed Pipelines Templates'
+    jobs:
+      - job: 'GovernedJobs'
+        steps:
+          - task: PowerShell@2
+            inputs:
+              script: Write-Host 'Hello RAI Governed Pipelines'

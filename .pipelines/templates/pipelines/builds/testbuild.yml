@@ -1,0 +1,19 @@
+parameters:
+  - name: branchName
+    type: string
+    default: main
+
+resources:
+  repositories:
+    - repository: templates
+      type: git
+      ref: refs/heads${{ parameters.branchName }}
+      name: RakeemRanger/RangerAi.GovernedPipelines
+
+extends:
+  template: GovernedBuild-UnOfficial-extends.yml@templates
+  parameters:
+    test: 'Rakeem'
+
+  
+    
