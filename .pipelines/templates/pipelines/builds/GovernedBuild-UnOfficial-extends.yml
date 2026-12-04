@@ -12,4 +12,4 @@ stages:
     jobs:
       - job: 'GovernedJobs'
         steps:
-          - script: echo $[parameters.test]
+          - script: echo ${{ parameters.test }}
