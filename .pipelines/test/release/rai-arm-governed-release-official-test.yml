@@ -4,7 +4,7 @@ pr: none
 resources:
   pipelines:
     - pipeline: build
-      source: '\RangerAi.GovernedPipelines\test\build\Rai ARM Governed Build Official Test'
+      source: '\RangerAi.GovernedPipelines\test\build\RakeemRanger.RangerAi.GovernedPipelines (30)'
       branch: init/dev
       trigger: none
 
