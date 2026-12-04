@@ -16,7 +16,7 @@ parameters:
                   targetType: inline
                   pwsh: true
                   script: |
-                    $outputDirectory = Join-Path "$(Build.ArtifactStagingDirectory)" "arm-template"
+                    $outputDirectory = Join-Path "$(Build.ArtifactStagingDirectory)" "drop_arm-template"
                     New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
 
                     $template = @{
@@ -32,8 +32,8 @@ parameters:
               - task: PublishPipelineArtifact@1
                 displayName: 'Publish test ARM artifact'
                 inputs:
-                  targetPath: '$(Build.ArtifactStagingDirectory)/arm-template'
-                  artifact: 'arm-template'
+                  targetPath: '$(Build.ArtifactStagingDirectory)/drop_arm-template'
+                  artifact: 'drop_arm-template'
                   publishLocation: pipeline
 
 extends:

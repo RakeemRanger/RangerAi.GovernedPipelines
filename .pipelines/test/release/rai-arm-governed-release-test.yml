@@ -1,0 +1,14 @@
+trigger: none
+pr: none
+
+resources:
+  pipelines:
+    - pipeline: build
+      source: '\RangerAi.GovernedPipelines\test\build\RakeemRanger.RangerAi.GovernedPipelines'
+      branch: init/dev
+      trigger: none
+
+stages:
+  - template: /v1/rai-arm-governed-release-unofficial.yml
+    parameters:
+      location: eastus

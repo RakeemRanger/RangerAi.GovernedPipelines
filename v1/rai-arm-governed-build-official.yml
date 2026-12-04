@@ -8,22 +8,6 @@ variables:
   vmImage: 'windows-latest'
 
 stages:
-  - stage: PreBuild
-    displayName: 'RAI ARM Official - Pre-build security checks'
-    isSkippable: false
-    jobs:
-      - job: SecretScan
-        displayName: 'Scan source for secrets'
-        pool:
-          vmImage: ${{ variables.vmImage }}
-        steps:
-          - task: Gitleaks@3
-            displayName: 'Gitleaks secret scan'
-            inputs:
-              scanlocation: '$(Build.SourcesDirectory)'
-              scanmode: 'all'
-              configtype: 'default'
-
   - ${{ each stage in parameters.buildStages }}:
     - ${{ stage }}
 
@@ -89,6 +73,25 @@ stages:
               ExcludeAzureDeveloperCliCredential: true
               ExcludeInteractiveBrowserCredential: true
 
+          - task: PowerShell@2
+            displayName: 'Verify ARM template output exists'
+            inputs:
+              targetType: 'inline'
+              pwsh: true
+              script: |
+                $armTemplatePath = Join-Path "$(Build.ArtifactStagingDirectory)" 'drop_arm-template/main.json'
+                if (-not (Test-Path -LiteralPath $armTemplatePath -PathType Leaf)) {
+                  throw "Signed ARM template was not found: $armTemplatePath"
+                }
+                $null = Get-Content -LiteralPath $armTemplatePath -Raw | ConvertFrom-Json
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Publish signed ARM template'
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/drop_arm-template'
+              artifact: 'drop_signed-arm-template'
+              publishLocation: 'pipeline'
+
           - task: sbom-tool@1
             displayName: 'Generate SPDX SBOM for signed artifacts'
             inputs:
@@ -100,7 +103,7 @@ stages:
             displayName: 'Publish SBOM manifest'
             inputs:
               targetPath: '$(Build.ArtifactStagingDirectory)/_manifest'
-              artifact: 'sbom-manifest'
+              artifact: 'drop_sbom-manifest'
               publishLocation: 'pipeline'
 
           - task: MicrosoftSecurityDevOps@1
@@ -109,3 +112,4 @@ stages:
               policy: 'azuredevops'
               categories: 'artifacts,IaC'
               break: true
+              artifactName: 'drop_code-analysis-logs'

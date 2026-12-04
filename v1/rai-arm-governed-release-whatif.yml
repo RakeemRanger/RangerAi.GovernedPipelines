@@ -1,0 +1,121 @@
+parameters:
+  - name: releaseType
+    type: string
+  - name: armArtifactName
+    type: string
+  - name: location
+    type: string
+    default: eastus
+
+stages:
+  - stage: ArmWhatIf
+    displayName: 'RAI ARM ${{ parameters.releaseType }} release what-if'
+    isSkippable: false
+    jobs:
+      - job: ValidateAndPreview
+        displayName: 'Validate build evidence and preview ARM deployment'
+        pool:
+          vmImage: windows-latest
+        steps:
+          - download: none
+
+          - download: build
+            artifact: '${{ parameters.armArtifactName }}'
+            displayName: 'Download ARM template artifact'
+
+          - download: build
+            artifact: 'drop_sbom-manifest'
+            displayName: 'Download SPDX SBOM'
+
+          - download: build
+            artifact: 'drop_code-analysis-logs'
+            displayName: 'Download build security scan results'
+
+          - task: PowerShell@2
+            displayName: 'Validate signed ARM, SBOM, and scan evidence'
+            inputs:
+              targetType: inline
+              pwsh: true
+              script: |
+                $artifactRoot = Join-Path "$(Pipeline.Workspace)" 'build'
+                $armDirectory = Join-Path $artifactRoot '${{ parameters.armArtifactName }}'
+                $armTemplate = Get-ChildItem -Path $armDirectory -Filter 'main.json' -Recurse -File | Select-Object -First 1
+                if (-not $armTemplate) {
+                  throw 'Required ARM template main.json was not found.'
+                }
+
+                $arm = Get-Content -LiteralPath $armTemplate.FullName -Raw | ConvertFrom-Json
+                if (-not $arm.'$schema' -or -not $arm.contentVersion) {
+                  throw 'Downloaded ARM template is missing required template metadata.'
+                }
+
+                $sbomDirectory = Join-Path $artifactRoot 'drop_sbom-manifest'
+                $sbomFile = Get-ChildItem -Path $sbomDirectory -Filter 'manifest.spdx.json' -Recurse -File | Select-Object -First 1
+                if (-not $sbomFile) {
+                  throw 'Required SPDX SBOM manifest was not found.'
+                }
+
+                $sbom = Get-Content -LiteralPath $sbomFile.FullName -Raw | ConvertFrom-Json
+                if (-not $sbom.spdxVersion) {
+                  throw 'Downloaded SBOM is not a valid SPDX manifest.'
+                }
+
+                $scanDirectory = Join-Path $artifactRoot 'drop_code-analysis-logs'
+                $scanResults = Get-ChildItem -Path $scanDirectory -Filter '*.sarif' -Recurse -File
+                if (-not $scanResults) {
+                  throw 'Build security scan SARIF results were not found.'
+                }
+
+                Write-Host "Validated ARM template: $($armTemplate.FullName)"
+                Write-Host "Validated SPDX version: $($sbom.spdxVersion)"
+                Write-Host "Validated security scan SARIF files: $($scanResults.Count)"
+                Write-Host "##vso[task.setvariable variable=ArmTemplatePath]$($armTemplate.FullName)"
+
+          - task: AzureCLI@2
+            displayName: 'Run subscription ARM what-if'
+            inputs:
+              azureSubscription: 'rai-ccf-arm-dev'
+              scriptType: pscore
+              scriptLocation: inlineScript
+              inlineScript: |
+                $templatePath = "$(ArmTemplatePath)"
+                if (-not $templatePath) {
+                  throw 'Validated ARM template path was not provided.'
+                }
+
+                $whatIfOutput = az deployment sub what-if `
+                  --location '${{ parameters.location }}' `
+                  --template-file $templatePath `
+                  --output json
+                $azExitCode = $LASTEXITCODE
+                if ($azExitCode -ne 0) {
+                  Write-Error "az deployment sub what-if failed with exit code $azExitCode."
+                  exit $azExitCode
+                }
+
+                try {
+                  $rawJson = $whatIfOutput -join [Environment]::NewLine
+                  $result = ConvertFrom-Json -InputObject $rawJson
+                } catch {
+                  throw "Could not parse the what-if JSON output: $_"
+                }
+
+                if ($result.status -ne 'Succeeded') {
+                  throw "What-if returned status '$($result.status)' instead of 'Succeeded'."
+                }
+
+                $changes = @()
+                if ($null -ne $result.changes) {
+                  $changes = @($result.changes)
+                }
+                $summary = $changes | Group-Object changeType | ForEach-Object {
+                  '{0}={1}' -f $_.Name, $_.Count
+                }
+                if (-not $summary) {
+                  $summary = @('No changes')
+                }
+
+                Write-Host "What-if status: $($result.status)"
+                Write-Host "What-if exit code: $azExitCode"
+                Write-Host "What-if change count: $($changes.Count)"
+                Write-Host "What-if summary: $($summary -join ', ')"

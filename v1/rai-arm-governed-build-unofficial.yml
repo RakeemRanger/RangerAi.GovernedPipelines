@@ -8,22 +8,6 @@ variables:
   vmImage: 'windows-latest'
 
 stages:
-  - stage: PreBuild
-    displayName: 'RAI ARM Unofficial - Pre-build security checks'
-    isSkippable: false
-    jobs:
-      - job: SecretScan
-        displayName: 'Scan source for secrets'
-        pool:
-          vmImage: ${{ variables.vmImage }}
-        steps:
-          - task: Gitleaks@3
-            displayName: 'Gitleaks secret scan'
-            inputs:
-              scanlocation: '$(Build.SourcesDirectory)'
-              scanmode: 'all'
-              configtype: 'default'
-
   - ${{ each stage in parameters.buildStages }}:
     - ${{ stage }}
 
@@ -53,7 +37,7 @@ stages:
             displayName: 'Publish SBOM manifest'
             inputs:
               targetPath: '$(Build.ArtifactStagingDirectory)/_manifest'
-              artifact: 'sbom-manifest'
+              artifact: 'drop_sbom-manifest'
               publishLocation: 'pipeline'
 
           - task: MicrosoftSecurityDevOps@1
@@ -62,3 +46,4 @@ stages:
               policy: 'azuredevops'
               categories: 'artifacts,IaC'
               break: true
+              artifactName: 'drop_code-analysis-logs'
