@@ -93,11 +93,19 @@ stages:
                   exit $azExitCode
                 }
 
-                try {
-                  $rawJson = $whatIfOutput -join [Environment]::NewLine
-                  $result = ConvertFrom-Json -InputObject $rawJson
-                } catch {
-                  throw "Could not parse the what-if JSON output: $_"
+                $rawOutput = $whatIfOutput -join [Environment]::NewLine
+                if ($rawOutput -match '(?im)^\s*Resource changes:\s*no change\.?\s*$' -or
+                    $rawOutput -match '(?im)^\s*No changes\.?\s*$') {
+                  $result = [pscustomobject]@{
+                    status = 'Succeeded'
+                    changes = @()
+                  }
+                } else {
+                  try {
+                    $result = ConvertFrom-Json -InputObject $rawOutput
+                  } catch {
+                    throw "Could not parse the what-if output: $_`n$rawOutput"
+                  }
                 }
 
                 if ($result.status -ne 'Succeeded') {
