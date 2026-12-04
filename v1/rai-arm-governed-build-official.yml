@@ -26,8 +26,26 @@ stages:
               buildType: 'current'
               targetPath: '$(Build.ArtifactStagingDirectory)'
 
+          - task: PowerShell@2
+            name: DetectSignableFiles
+            displayName: 'Detect Authenticode-signable files'
+            inputs:
+              targetType: 'inline'
+              pwsh: true
+              script: |
+                $signableExtensions = @('.appx', '.cab', '.cat', '.dll', '.exe', '.msi', '.msix', '.ocx', '.sys')
+                $signableFiles = Get-ChildItem `
+                  -Path "$(Build.ArtifactStagingDirectory)" `
+                  -File -Recurse |
+                  Where-Object { $signableExtensions -contains $_.Extension.ToLowerInvariant() }
+
+                $hasSignableFiles = $signableFiles.Count -gt 0
+                Write-Host "Signable file count: $($signableFiles.Count)"
+                Write-Host "##vso[task.setvariable variable=HasSignableFiles]$($hasSignableFiles.ToString().ToLowerInvariant())"
+
           - task: AzureCLI@2
             displayName: 'Prepare Artifact Signing identity'
+            condition: and(succeeded(), eq(variables['HasSignableFiles'], 'true'))
             inputs:
               azureSubscription: 'rai-ccf-arm-dev'
               scriptType: 'pscore'
@@ -40,6 +58,7 @@ stages:
 
           - task: PowerShell@2
             displayName: 'Authenticate Azure CLI for Artifact Signing'
+            condition: and(succeeded(), eq(variables['HasSignableFiles'], 'true'))
             inputs:
               targetType: 'inline'
               pwsh: true
@@ -53,11 +72,13 @@ stages:
 
           - task: ArtifactSigning@1
             displayName: 'Sign build artifacts'
+            condition: and(succeeded(), eq(variables['HasSignableFiles'], 'true'))
             inputs:
               Endpoint: 'https://eus.codesigning.azure.net/'
               ArtifactSigningAccountName: 'rai-ccf-artifact-sign'
               CertificateProfileName: 'rai-ccf-arti-sign'
               FilesFolder: '$(Build.ArtifactStagingDirectory)'
+              FilesFolderFilter: '*.appx,*.cab,*.cat,*.dll,*.exe,*.msi,*.msix,*.ocx,*.sys'
               FilesFolderRecurse: true
               FileDigest: 'SHA256'
               TimestampRfc3161: 'http://timestamp.acs.microsoft.com'
@@ -74,22 +95,22 @@ stages:
               ExcludeInteractiveBrowserCredential: true
 
           - task: PowerShell@2
-            displayName: 'Verify ARM template output exists'
+            displayName: 'Verify official ARM template output exists'
             inputs:
               targetType: 'inline'
               pwsh: true
               script: |
                 $armTemplatePath = Join-Path "$(Build.ArtifactStagingDirectory)" 'drop_arm-template/main.json'
                 if (-not (Test-Path -LiteralPath $armTemplatePath -PathType Leaf)) {
-                  throw "Signed ARM template was not found: $armTemplatePath"
+                  throw "Official ARM template was not found: $armTemplatePath"
                 }
                 $null = Get-Content -LiteralPath $armTemplatePath -Raw | ConvertFrom-Json
 
           - task: PublishPipelineArtifact@1
-            displayName: 'Publish signed ARM template'
+            displayName: 'Publish official ARM template'
             inputs:
               targetPath: '$(Build.ArtifactStagingDirectory)/drop_arm-template'
-              artifact: 'drop_signed-arm-template'
+              artifact: 'drop_official-arm-template'
               publishLocation: 'pipeline'
 
           - task: sbom-tool@1

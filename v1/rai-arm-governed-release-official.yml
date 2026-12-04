@@ -7,5 +7,5 @@ stages:
   - template: /v1/rai-arm-governed-release-whatif.yml
     parameters:
       releaseType: Official
-      armArtifactName: drop_signed-arm-template
+      armArtifactName: drop_official-arm-template
       location: ${{ parameters.location }}

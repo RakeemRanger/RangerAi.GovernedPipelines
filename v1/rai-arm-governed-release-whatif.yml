@@ -21,7 +21,7 @@ stages:
 
           - download: build
             artifact: '${{ parameters.armArtifactName }}'
-            displayName: 'Download ARM template artifact'
+            displayName: 'Download official ARM template artifact'
 
           - download: build
             artifact: 'drop_sbom-manifest'
@@ -32,7 +32,7 @@ stages:
             displayName: 'Download build security scan results'
 
           - task: PowerShell@2
-            displayName: 'Validate signed ARM, SBOM, and scan evidence'
+            displayName: 'Validate ARM, SBOM, and scan evidence'
             inputs:
               targetType: inline
               pwsh: true
