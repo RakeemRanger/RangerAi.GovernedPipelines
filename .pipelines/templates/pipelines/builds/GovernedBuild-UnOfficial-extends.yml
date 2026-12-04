@@ -4,12 +4,14 @@ parameters:
   - name: test
     type: string
     default: 'hello secure Governed pipeline'
+  
+  - name: credScanEnabled
+    type: boolean
+    default: true
     
 
 stages:
-  - stage: 'TestStage'
-    displayName: 'RAI Governed Pipelines Templates'
-    jobs:
-      - job: 'GovernedJobs'
-        steps:
-          - script: echo ${{ parameters.test }}
+  - stage: 'GovernedBuilds'
+    jobs: 
+      - ${{ if eq(parameters.credScanEnabled, true)}}:
+        script: echo ${{ parameters.test }}
