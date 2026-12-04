@@ -14,4 +14,5 @@ stages:
         steps:
           - task: PowerShell@2
             inputs:
+              filePath: inlineScript
               script: Write-Host 'Hello RAI Governed Pipelines'
