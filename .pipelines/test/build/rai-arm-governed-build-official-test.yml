@@ -37,6 +37,6 @@ parameters:
                   publishLocation: pipeline
 
 extends:
-  template: /v1/rai-arm-governed-build-official.yml
+  template: /v2/rai-arm-governed-build-official.yml
   parameters:
     buildStages: ${{ parameters.buildStages }}
