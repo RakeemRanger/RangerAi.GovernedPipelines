@@ -50,3 +50,9 @@ Register the YAML files in `.pipelines/test/build/` and `.pipelines/test/release
 All pipeline callers must `extends` the shared entrypoint `v2/rai-arm-governed-pipeline.yml` and select a valid `pipelineKind`. To enforce this in Azure DevOps, configure an **Approvals and checks > Required template** check on the GitHub service connection used by the pipelines (`github.com_RakeemRanger (1)`). Set repository type to GitHub, repository to `RakeemRanger/RangerAi.GovernedPipelines`, ref to `refs/heads/main`, and template path to `v2/rai-arm-governed-pipeline.yml`.
 
 The `ExtendsCheck` currently visible in the project is attached to the other GitHub connection (`github.com_RakeemRanger`), not the connection used by these pipelines. Move or recreate it on `github.com_RakeemRanger (1)` after the shared entrypoint has been merged to `main`; otherwise runs can fail while the required template is not yet available on that ref.
+
+## Review and Release Approval
+
+`.github/CODEOWNERS` assigns all repository files to `@RakeemRanger`. To make that review mandatory on `main`, enable branch protection with pull requests required, one approving review, and **Require review from Code Owners**. GitHub does not allow an author to approve their own pull request; have another authorized account review your own changes or use an administrator bypass if enabled.
+
+ADO release approvals are separate from GitHub reviews. Release what-if jobs use the `rai-arm-release` environment, which requires one approval from the `Ranger AI Release Approvers` project group. Build jobs do not use that environment. Add future release approvers to the ADO group rather than editing the pipeline.
