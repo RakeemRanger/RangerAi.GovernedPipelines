@@ -8,7 +8,8 @@ resources:
       branch: main
       trigger: none
 
-stages:
-  - template: /v2/rai-arm-governed-release-official.yml
-    parameters:
-      location: eastus
+extends:
+  template: /v2/rai-arm-governed-pipeline.yml
+  parameters:
+    pipelineKind: release-official
+    location: eastus

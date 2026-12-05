@@ -6,16 +6,19 @@ Reusable Azure DevOps YAML templates for governed ARM builds and release preview
 
 ```text
 v2/
-	rai-arm-governed-build-official.yml
-	rai-arm-governed-build-unofficial.yml
-	rai-arm-governed-release-official.yml
-	rai-arm-governed-release-unofficial.yml
-	rai-arm-governed-release-whatif.yml
+	rai-arm-governed-pipeline.yml
+	build/
+		rai-arm-governed-build-official.yml
+		rai-arm-governed-build-unofficial.yml
+	release/
+		rai-arm-governed-release-official.yml
+		rai-arm-governed-release-unofficial.yml
+		rai-arm-governed-release-whatif.yml
 .pipelines/test/build/
 .pipelines/test/release/
 ```
 
-Templates use the `v2/` directory. Do not add new templates under `v1/`.
+All pipeline callers extend `v2/rai-arm-governed-pipeline.yml`. It dispatches to the official/unofficial build or release templates under `v2/build/` and `v2/release/`. Do not add new templates under `v1/`.
 
 ## Build Flow
 
@@ -41,3 +44,9 @@ The release callers under `.pipelines/test/release/` reference build pipelines i
 ## Run Tests
 
 Register the YAML files in `.pipelines/test/build/` and `.pipelines/test/release/` as Azure DevOps pipelines in the `RAI` project. The build test emits a minimal ARM fixture; it does not provision Azure resources. The release test validates the resulting artifacts and previews their deployment only.
+
+## Enforce Template Use
+
+All pipeline callers must `extends` the shared entrypoint `v2/rai-arm-governed-pipeline.yml` and select a valid `pipelineKind`. To enforce this in Azure DevOps, configure an **Approvals and checks > Required template** check on the GitHub service connection used by the pipelines (`github.com_RakeemRanger (1)`). Set repository type to GitHub, repository to `RakeemRanger/RangerAi.GovernedPipelines`, ref to `refs/heads/main`, and template path to `v2/rai-arm-governed-pipeline.yml`.
+
+The `ExtendsCheck` currently visible in the project is attached to the other GitHub connection (`github.com_RakeemRanger`), not the connection used by these pipelines. Move or recreate it on `github.com_RakeemRanger (1)` after the shared entrypoint has been merged to `main`; otherwise runs can fail while the required template is not yet available on that ref.

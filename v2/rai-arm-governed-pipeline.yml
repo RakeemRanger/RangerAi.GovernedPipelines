@@ -1,0 +1,38 @@
+# Required entrypoint for all governed ARM build and release pipelines.
+parameters:
+  - name: pipelineKind
+    type: string
+    values:
+      - build-official
+      - build-unofficial
+      - release-official
+      - release-unofficial
+
+  - name: buildStages
+    type: stageList
+    default: []
+
+  - name: location
+    type: string
+    default: eastus
+
+stages:
+  - ${{ if eq(parameters.pipelineKind, 'build-official') }}:
+    - template: /v2/build/rai-arm-governed-build-official.yml
+      parameters:
+        buildStages: ${{ parameters.buildStages }}
+
+  - ${{ if eq(parameters.pipelineKind, 'build-unofficial') }}:
+    - template: /v2/build/rai-arm-governed-build-unofficial.yml
+      parameters:
+        buildStages: ${{ parameters.buildStages }}
+
+  - ${{ if eq(parameters.pipelineKind, 'release-official') }}:
+    - template: /v2/release/rai-arm-governed-release-official.yml
+      parameters:
+        location: ${{ parameters.location }}
+
+  - ${{ if eq(parameters.pipelineKind, 'release-unofficial') }}:
+    - template: /v2/release/rai-arm-governed-release-unofficial.yml
+      parameters:
+        location: ${{ parameters.location }}

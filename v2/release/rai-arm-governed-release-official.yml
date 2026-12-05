@@ -4,7 +4,7 @@ parameters:
     default: eastus
 
 stages:
-  - template: /v2/rai-arm-governed-release-whatif.yml
+  - template: /v2/release/rai-arm-governed-release-whatif.yml
     parameters:
       releaseType: Official
       armArtifactName: drop_official-arm-template
