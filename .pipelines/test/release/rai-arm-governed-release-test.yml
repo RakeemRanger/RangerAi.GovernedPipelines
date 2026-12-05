@@ -5,7 +5,7 @@ resources:
   pipelines:
     - pipeline: build
       source: '\RangerAi.GovernedPipelines\test\build\rai-arm-governed-build-test'
-      branch: main
+      branch: '$(Build.SourceBranchName)'
       trigger: none
 
 extends:
