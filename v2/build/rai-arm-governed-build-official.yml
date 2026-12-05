@@ -4,9 +4,6 @@ parameters:
     type: stageList
     default: []
 
-variables:
-  vmImage: 'windows-latest'
-
 stages:
   - ${{ each stage in parameters.buildStages }}:
     - ${{ stage }}
@@ -18,7 +15,7 @@ stages:
       - job: SecureBuildArtifacts
         displayName: 'Sign artifacts and run security checks'
         pool:
-          vmImage: ${{ variables.vmImage }}
+          vmImage: windows-latest
         steps:
           - task: DownloadPipelineArtifact@2
             displayName: 'Download current run artifacts'
