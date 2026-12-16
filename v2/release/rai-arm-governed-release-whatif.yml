@@ -44,8 +44,6 @@ stages:
                 - ${{ if ne(parameters.settingsEnvironment, '') }}:
                   - checkout: self
                   - checkout: RaiSettings
-                  - ${{ each step in parameters.reconcileSteps }}:
-                    - ${{ step }}
 
                 - task: PowerShell@2
                   displayName: 'Validate ARM, SBOM, and scan evidence'
@@ -86,6 +84,10 @@ stages:
                       Write-Host "Validated SPDX version: $($sbom.spdxVersion)"
                       Write-Host "Validated security scan SARIF files: $($scanResults.Count)"
                       Write-Host "##vso[task.setvariable variable=ArmTemplatePath]$($armTemplate.FullName)"
+
+                - ${{ if ne(parameters.settingsEnvironment, '') }}:
+                  - ${{ each step in parameters.reconcileSteps }}:
+                    - ${{ step }}
 
                 - task: AzureCLI@2
                   displayName: 'Run ARM what-if'
