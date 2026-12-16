@@ -6,6 +6,12 @@ parameters:
   - name: location
     type: string
     default: eastus
+  - name: settingsEnvironment
+    type: string
+    default: ''
+  - name: reconcileSteps
+    type: stepList
+    default: []
 
 stages:
   - stage: ArmWhatIf
@@ -34,6 +40,12 @@ stages:
                 - download: build
                   artifact: 'drop_code-analysis-logs'
                   displayName: 'Download build security scan results'
+
+                - ${{ if ne(parameters.settingsEnvironment, '') }}:
+                  - checkout: self
+                  - checkout: RaiSettings
+                  - ${{ each step in parameters.reconcileSteps }}:
+                    - ${{ step }}
 
                 - task: PowerShell@2
                   displayName: 'Validate ARM, SBOM, and scan evidence'
@@ -76,7 +88,11 @@ stages:
                       Write-Host "##vso[task.setvariable variable=ArmTemplatePath]$($armTemplate.FullName)"
 
                 - task: AzureCLI@2
-                  displayName: 'Run subscription ARM what-if'
+                  displayName: 'Run ARM what-if'
+                  env:
+                    SETTINGS_ENVIRONMENT: ${{ parameters.settingsEnvironment }}
+                    RESOLVED_RESOURCE_GROUP_NAME: $(ResolvedResourceGroupName)
+                    ARM_PARAMETERS_PATH: $(ArmParametersPath)
                   inputs:
                     azureSubscription: 'rai-ccf-arm-dev'
                     scriptType: pscore
@@ -87,13 +103,24 @@ stages:
                         throw 'Validated ARM template path was not provided.'
                       }
 
-                      $whatIfOutput = az deployment sub what-if `
-                        --location '${{ parameters.location }}' `
-                        --template-file $templatePath `
-                        --output json
+                      if ($env:SETTINGS_ENVIRONMENT) {
+                        if (-not $env:RESOLVED_RESOURCE_GROUP_NAME -or -not $env:ARM_PARAMETERS_PATH) {
+                          throw 'Reconcile steps did not provide the resource group and resolved parameters file.'
+                        }
+                        $whatIfOutput = az deployment group what-if `
+                          --resource-group $env:RESOLVED_RESOURCE_GROUP_NAME `
+                          --template-file $templatePath `
+                          --parameters "@$env:ARM_PARAMETERS_PATH" `
+                          --output json
+                      } else {
+                        $whatIfOutput = az deployment sub what-if `
+                          --location '${{ parameters.location }}' `
+                          --template-file $templatePath `
+                          --output json
+                      }
                       $azExitCode = $LASTEXITCODE
                       if ($azExitCode -ne 0) {
-                        Write-Error "az deployment sub what-if failed with exit code $azExitCode."
+                        Write-Error "ARM what-if failed with exit code $azExitCode."
                         exit $azExitCode
                       }
 
