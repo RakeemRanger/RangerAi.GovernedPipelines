@@ -34,6 +34,10 @@ Official and unofficial release templates share `rai-arm-governed-release-whatif
 
 The release callers under `.pipelines/test/release/` reference build pipelines in the `RangerAi.GovernedPipelines\test\build` folder and select the `main` branch. Keep these resource names aligned with the registered Azure DevOps pipeline names. Test build and release definitions are manual (`trigger: none`); run a build successfully before its release preview so the expected artifacts exist.
 
+Official and unofficial callers can specify `armArtifactName`, `settingsEnvironment`, and optional `reconcileSteps`. With an environment selected, the caller must declare a `RaiSettings` repository resource. The release checks out `self` and `RaiSettings`, downloads build evidence, then runs the caller's reconcile steps before evidence validation and what-if. These steps execute inside the `rai-arm-release` approval-gated deployment job; use them only to resolve parameters and prepare deployment context, not to deploy ARM resources.
+
+For resource-group-scoped deployments, reconcile steps set `ResolvedResourceGroupName` and `ArmParametersPath` (and optionally `ResolvedDeploymentLocation`). The shared template then runs `az deployment group what-if` with the resolved parameters. If settings opt in to resource-group creation, a reconcile step can run idempotent `az group create` after approval and before what-if. The governed template remains what-if-only. Callers without `settingsEnvironment` retain subscription-scoped what-if.
+
 ## Azure Setup
 
 - Azure service connection: `rai-ccf-arm-dev`, authenticated with workload identity federation.

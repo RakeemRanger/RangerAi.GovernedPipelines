@@ -2,10 +2,21 @@ parameters:
   - name: location
     type: string
     default: eastus
+  - name: armArtifactName
+    type: string
+    default: drop_official-arm-template
+  - name: settingsEnvironment
+    type: string
+    default: ''
+  - name: reconcileSteps
+    type: stepList
+    default: []
 
 stages:
   - template: /v2/release/rai-arm-governed-release-whatif.yml
     parameters:
       releaseType: Official
-      armArtifactName: drop_official-arm-template
+      armArtifactName: ${{ parameters.armArtifactName }}
       location: ${{ parameters.location }}
+      settingsEnvironment: ${{ parameters.settingsEnvironment }}
+      reconcileSteps: ${{ parameters.reconcileSteps }}
