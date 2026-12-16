@@ -43,6 +43,7 @@ stages:
 
                 - ${{ if ne(parameters.settingsEnvironment, '') }}:
                   - checkout: self
+                    path: s/rai-release-app
                   - checkout: RaiSettings
 
                 - task: PowerShell@2
@@ -160,3 +161,62 @@ stages:
                       Write-Host "What-if exit code: $azExitCode"
                       Write-Host "What-if change count: $($changes.Count)"
                       Write-Host "What-if summary: $($summary -join ', ')"
+
+  - stage: ArmDeploy
+    displayName: 'RAI ARM ${{ parameters.releaseType }} deployment'
+    dependsOn: ArmWhatIf
+    condition: succeeded()
+    isSkippable: false
+    jobs:
+      - deployment: DeployArm
+        displayName: 'Deploy ARM template'
+        environment: rai-arm-release
+        pool:
+          vmImage: windows-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - download: none
+
+                - download: build
+                  artifact: '${{ parameters.armArtifactName }}'
+                  displayName: 'Download ARM template artifact'
+
+                - ${{ if ne(parameters.settingsEnvironment, '') }}:
+                  - checkout: self
+                    path: s/rai-release-app
+                  - checkout: RaiSettings
+                  - ${{ each step in parameters.reconcileSteps }}:
+                    - ${{ step }}
+
+                - task: AzureCLI@2
+                  displayName: 'Revalidate and deploy ARM template'
+                  env:
+                    SETTINGS_ENVIRONMENT: ${{ parameters.settingsEnvironment }}
+                    RESOLVED_RESOURCE_GROUP_NAME: $(ResolvedResourceGroupName)
+                    ARM_PARAMETERS_PATH: $(ArmParametersPath)
+                  inputs:
+                    azureSubscription: 'rai-ccf-arm-dev'
+                    scriptType: pscore
+                    scriptLocation: inlineScript
+                    inlineScript: |
+                      $artifactDirectory = Join-Path "$(Pipeline.Workspace)/build" '${{ parameters.armArtifactName }}'
+                      $template = Get-ChildItem -Path $artifactDirectory -Filter 'main.json' -Recurse -File | Select-Object -First 1
+                      if (-not $template) {
+                        throw 'Required ARM template main.json was not found.'
+                      }
+
+                      if ($env:SETTINGS_ENVIRONMENT) {
+                        if (-not $env:RESOLVED_RESOURCE_GROUP_NAME -or -not $env:ARM_PARAMETERS_PATH) {
+                          throw 'Reconcile steps did not provide the resource group and resolved parameters file.'
+                        }
+                        az deployment group what-if --resource-group $env:RESOLVED_RESOURCE_GROUP_NAME --template-file $template.FullName --parameters "@$env:ARM_PARAMETERS_PATH" --output none
+                        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                        az deployment group create --resource-group $env:RESOLVED_RESOURCE_GROUP_NAME --template-file $template.FullName --parameters "@$env:ARM_PARAMETERS_PATH" --output none
+                      } else {
+                        az deployment sub what-if --location '${{ parameters.location }}' --template-file $template.FullName --output none
+                        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+                        az deployment sub create --location '${{ parameters.location }}' --template-file $template.FullName --output none
+                      }
+                      if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
