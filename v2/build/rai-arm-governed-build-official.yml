@@ -97,7 +97,7 @@ stages:
               targetType: 'inline'
               pwsh: true
               script: |
-                $armTemplatePath = Join-Path "$(Build.ArtifactStagingDirectory)" 'drop_official-arm-template/main.json'
+                $armTemplatePath = Join-Path "$(Build.ArtifactStagingDirectory)" 'drop_arm-template/main.json'
                 if (-not (Test-Path -LiteralPath $armTemplatePath -PathType Leaf)) {
                   throw "Official ARM template was not found: $armTemplatePath"
                 }
@@ -106,7 +106,7 @@ stages:
           - task: PublishPipelineArtifact@1
             displayName: 'Publish official ARM template'
             inputs:
-              targetPath: '$(Build.ArtifactStagingDirectory)/drop_official-arm-template'
+              targetPath: '$(Build.ArtifactStagingDirectory)/drop_arm-template'
               artifact: 'drop_official-arm-template'
               publishLocation: 'pipeline'
 
