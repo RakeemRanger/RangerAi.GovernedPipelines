@@ -114,11 +114,13 @@ stages:
                           --resource-group $env:RESOLVED_RESOURCE_GROUP_NAME `
                           --template-file $templatePath `
                           --parameters "@$env:ARM_PARAMETERS_PATH" `
+                          --no-pretty-print `
                           --output json
                       } else {
                         $whatIfOutput = az deployment sub what-if `
                           --location '${{ parameters.location }}' `
                           --template-file $templatePath `
+                          --no-pretty-print `
                           --output json
                       }
                       $azExitCode = $LASTEXITCODE
