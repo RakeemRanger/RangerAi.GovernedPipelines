@@ -12,6 +12,9 @@ parameters:
   - name: reconcileSteps
     type: stepList
     default: []
+  - name: validationSteps
+    type: stepList
+    default: []
 
 stages:
   - stage: ArmWhatIf
@@ -222,3 +225,7 @@ stages:
                         az deployment sub create --location '${{ parameters.location }}' --template-file $template.FullName --output none
                       }
                       if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+                - ${{ if ne(parameters.settingsEnvironment, '') }}:
+                  - ${{ each step in parameters.validationSteps }}:
+                    - ${{ step }}

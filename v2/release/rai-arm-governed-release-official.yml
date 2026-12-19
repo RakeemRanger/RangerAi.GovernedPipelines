@@ -11,6 +11,9 @@ parameters:
   - name: reconcileSteps
     type: stepList
     default: []
+  - name: validationSteps
+    type: stepList
+    default: []
 
 stages:
   - template: /v2/release/rai-arm-governed-release-whatif.yml
@@ -20,3 +23,4 @@ stages:
       location: ${{ parameters.location }}
       settingsEnvironment: ${{ parameters.settingsEnvironment }}
       reconcileSteps: ${{ parameters.reconcileSteps }}
+      validationSteps: ${{ parameters.validationSteps }}

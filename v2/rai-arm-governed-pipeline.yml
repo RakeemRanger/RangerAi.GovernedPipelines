@@ -28,6 +28,10 @@ parameters:
     type: stepList
     default: []
 
+  - name: validationSteps
+    type: stepList
+    default: []
+
 stages:
   - ${{ if eq(parameters.pipelineKind, 'build-official') }}:
     - template: /v2/build/rai-arm-governed-build-official.yml
@@ -46,6 +50,7 @@ stages:
         armArtifactName: ${{ parameters.armArtifactName }}
         settingsEnvironment: ${{ parameters.settingsEnvironment }}
         reconcileSteps: ${{ parameters.reconcileSteps }}
+        validationSteps: ${{ parameters.validationSteps }}
 
   - ${{ if eq(parameters.pipelineKind, 'release-unofficial') }}:
     - template: /v2/release/rai-arm-governed-release-unofficial.yml
@@ -54,3 +59,4 @@ stages:
         armArtifactName: ${{ parameters.armArtifactName }}
         settingsEnvironment: ${{ parameters.settingsEnvironment }}
         reconcileSteps: ${{ parameters.reconcileSteps }}
+        validationSteps: ${{ parameters.validationSteps }}
