@@ -15,7 +15,7 @@ stages:
       - job: SecureBuildArtifacts
         displayName: 'Sign artifacts and run security checks'
         pool:
-          vmImage: windows-latest
+          name: rai-governed-pipelines-pools
         steps:
           - task: DownloadPipelineArtifact@2
             displayName: 'Download current run artifacts'

@@ -8,7 +8,7 @@ parameters:
           - job: CreateArmFixture
             displayName: 'Create a minimal ARM template fixture'
             pool:
-              vmImage: windows-latest
+              name: rai-governed-pipelines-pools
             steps:
               - task: PowerShell@2
                 displayName: 'Write ARM template fixture'

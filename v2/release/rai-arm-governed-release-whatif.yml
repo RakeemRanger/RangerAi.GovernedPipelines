@@ -25,7 +25,7 @@ stages:
         displayName: 'Validate build evidence and preview ARM deployment'
         environment: rai-arm-release
         pool:
-          vmImage: windows-latest
+          name: rai-governed-pipelines-pools
         strategy:
           runOnce:
             deploy:
@@ -177,7 +177,7 @@ stages:
         displayName: 'Deploy ARM template'
         environment: rai-arm-release
         pool:
-          vmImage: windows-latest
+          name: rai-governed-pipelines-pools
         strategy:
           runOnce:
             deploy:
